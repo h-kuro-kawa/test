@@ -407,7 +407,7 @@ namespace NotepadClone
         private void UpdateTitle()
         {
             string name = currentFilePath == null ? "無題" : Path.GetFileName(currentFilePath);
-            this.Text = name + " - メモ帳"
+            this.Text = name + " - メモ帳";
         }
 
         // ---------- Edit helpers used by dialogs ----------
