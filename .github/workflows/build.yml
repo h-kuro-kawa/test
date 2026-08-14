@@ -8,12 +8,18 @@ on:
 
 jobs:
   build:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: リポジトリをチェックアウト
         uses: actions/checkout@v4
 
+      # 注: このアプリはWindows専用(.NET Framework + WinForms)のため、
+      # ubuntu-latestでは本ステップが必ず失敗する（意図的な検証)。
       - name: csc.exeでビルド
         shell: pwsh
         run: |
@@ -23,7 +29,8 @@ jobs:
             src\NotepadClone.cs
 
       - name: ビルド成果物をアップロード
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Notepad-exe
+          name: Notepad-exe-${{ matrix.os }}
           path: Notepad.exe
