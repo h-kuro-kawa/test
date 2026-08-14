@@ -18,19 +18,19 @@ jobs:
       - name: リポジトリをチェックアウト
         uses: actions/checkout@v4
 
-      # 注: このアプリはWindows専用(.NET Framework + WinForms)のため、
-      # ubuntu-latestでは本ステップが必ず失敗する（意図的な検証)。
-      - name: csc.exeでビルド
-        shell: pwsh
-        run: |
-          & "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" `
-            /nologo /target:winexe /out:Notepad.exe `
-            /reference:System.Windows.Forms.dll,System.Drawing.dll,System.dll `
-            src\NotepadClone.cs
+      - name: .NET SDKをセットアップ
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      # net48参照アセンブリをNuGetから取得するため、Windows/Linuxどちらでもビルド(コンパイル)できる。
+      # 生成される Notepad.exe の実行自体はWindows専用(.NET Framework + WinForms)。
+      - name: dotnet buildでビルド
+        run: dotnet build NotepadClone.csproj -c Release -o out
 
       - name: ビルド成果物をアップロード
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: Notepad-exe-${{ matrix.os }}
-          path: Notepad.exe
+          path: out/Notepad.exe
