@@ -318,28 +318,8 @@ namespace NotepadClone
             try
             {
                 byte[] bytes = File.ReadAllBytes(path);
-                Encoding enc;
-                int bomLength = 0;
-                if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
-                {
-                    enc = new UTF8Encoding(true);
-                    bomLength = 3;
-                }
-                else if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE)
-                {
-                    enc = Encoding.Unicode;
-                    bomLength = 2;
-                }
-                else if (bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF)
-                {
-                    enc = Encoding.BigEndianUnicode;
-                    bomLength = 2;
-                }
-                else
-                {
-                    enc = Encoding.Default;
-                    bomLength = 0;
-                }
+                int bomLength;
+                Encoding enc = NotepadCore.EncodingDetector.Detect(bytes, out bomLength);
                 string text = enc.GetString(bytes, bomLength, bytes.Length - bomLength);
                 textBox.Text = text;
                 currentFilePath = path;
@@ -416,20 +396,7 @@ namespace NotepadClone
         {
             if (string.IsNullOrEmpty(text)) return false;
             string haystack = textBox.Text;
-            StringComparison comp = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-            int idx;
-            if (!searchUp)
-            {
-                int start = textBox.SelectionStart + textBox.SelectionLength;
-                if (start > haystack.Length) start = haystack.Length;
-                idx = haystack.IndexOf(text, start, comp);
-            }
-            else
-            {
-                int searchEnd = textBox.SelectionStart;
-                if (searchEnd <= 0) idx = -1;
-                else idx = haystack.Substring(0, searchEnd).LastIndexOf(text, comp);
-            }
+            int idx = NotepadCore.TextSearch.FindNext(haystack, textBox.SelectionStart, textBox.SelectionLength, text, matchCase, searchUp);
             if (idx < 0)
             {
                 MessageBox.Show(this, "'" + text + "' が見つかりません。", "メモ帳", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -459,27 +426,11 @@ namespace NotepadClone
         public int ReplaceAll(string find, string replace, bool matchCase)
         {
             if (string.IsNullOrEmpty(find)) return 0;
-            string text = textBox.Text;
-            StringComparison comp = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-            StringBuilder sb = new StringBuilder();
-            int count = 0;
-            int pos = 0;
-            while (true)
-            {
-                int idx = text.IndexOf(find, pos, comp);
-                if (idx < 0)
-                {
-                    sb.Append(text.Substring(pos));
-                    break;
-                }
-                sb.Append(text.Substring(pos, idx - pos));
-                sb.Append(replace);
-                pos = idx + find.Length;
-                count++;
-            }
+            int count;
+            string result = NotepadCore.TextReplacer.ReplaceAll(textBox.Text, find, replace, matchCase, out count);
             if (count > 0)
             {
-                textBox.Text = sb.ToString();
+                textBox.Text = result;
                 isDirty = true;
                 UpdateStatusBar();
             }
@@ -633,10 +584,7 @@ namespace NotepadClone
 
         private string EncodingLabel(Encoding enc)
         {
-            if (enc is UTF8Encoding) return "UTF-8";
-            if (enc == Encoding.Unicode) return "UTF-16 LE";
-            if (enc == Encoding.BigEndianUnicode) return "UTF-16 BE";
-            return "ANSI";
+            return NotepadCore.EncodingDetector.Label(enc);
         }
 
         private void TextBox_TextChanged(object sender, EventArgs e)

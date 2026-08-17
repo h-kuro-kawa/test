@@ -28,6 +28,11 @@ jobs:
       - name: dotnet buildでビルド
         run: dotnet build NotepadClone.csproj -c Release -o out
 
+      # NotepadCoreはWinFormsに依存しないnet8.0ロジックなので、Windows/Linux両方の
+      # ランナー上で実際にテストコードを実行し、結果を確認できる(UI部分はwindows-latestのみ)。
+      - name: NotepadCoreのユニットテストを実行
+        run: dotnet test tests/NotepadCore.Tests/NotepadCore.Tests.csproj -c Release
+
       - name: ビルド成果物をアップロード
         if: success()
         uses: actions/upload-artifact@v4

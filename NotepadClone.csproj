@@ -18,4 +18,14 @@
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- NotepadCore/tests配下は別プロジェクトなので、既定のCompile globからは除外する -->
+    <Compile Remove="src/NotepadCore/**/*.cs" />
+    <Compile Remove="tests/**/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="src/NotepadCore/NotepadCore.csproj" />
+  </ItemGroup>
+
 </Project>
